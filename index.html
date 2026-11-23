@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="契約チェック">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>契約チェック</title>
+<style>
+:root{
+  --bg:#f5f3ee;--card:#fffdf9;--ink:#1d2433;--mu:#6f7480;--line:#e4e0d6;--navy:#22345c;
+  --high:#b3261e;--high-bg:#fbeceb;--mid:#a86a00;--mid-bg:#fdf3e1;--low:#41658a;--low-bg:#eaf1f8;--ok:#2f6b4f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+input,textarea,select{font:inherit;color:var(--ink)}
+.hidden{display:none!important}
+main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+h1{font-size:24px;margin:0;letter-spacing:.04em}
+h2{font-size:17px;margin:22px 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
+.sub{font-size:12px;color:var(--mu);margin:2px 0 0}
+.link{border:none;background:none;color:var(--mu);font-size:13px;padding:6px 0}
+.back{border:none;background:none;color:var(--navy);font-size:15px;padding:6px 0;font-weight:600}
+.btn{display:block;width:100%;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;background:var(--navy);color:#fff}
+.btn:disabled{opacity:.45}
+.btn.ghost{background:var(--card);color:var(--navy);border:1px solid var(--line);font-weight:600}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.note{font-size:12px;color:var(--mu);margin:10px 0}
+
+/* list */
+.list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.item{text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.item strong{display:block;font-size:15px;line-height:1.4}
+.meta{font-size:12px;color:var(--mu);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
+.pill.high{background:var(--high-bg);color:var(--high)}
+.pill.mid{background:var(--mid-bg);color:var(--mid)}
+.pill.low{background:var(--low-bg);color:var(--low)}
+.empty{text-align:center;color:var(--mu);padding:40px 10px;font-size:14px}
+
+/* new */
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.pic{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#e9e5dc}
+.pic img{width:100%;height:100%;object-fit:cover}
+.pic .n{position:absolute;left:6px;top:6px;background:rgba(29,36,51,.75);color:#fff;font-size:11px;border-radius:6px;padding:0 6px}
+.pic .x{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(29,36,51,.75);color:#fff;font-size:15px;line-height:1}
+.pdfbox{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--mu)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 12px;font-size:15px;resize:vertical;min-height:70px}
+label.h{display:block;font-weight:700;font-size:14px;margin:18px 0 4px}
+
+/* detail */
+.dtitle{font-size:19px;font-weight:700;line-height:1.45;margin:4px 0 2px}
+.summary{margin:14px 0}
+.tabs{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;overflow-x:auto}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--mu);white-space:nowrap}
+.tabs button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.risk{border-radius:14px;padding:13px 14px;margin-bottom:10px;border:1px solid var(--line);background:var(--card);border-left-width:5px}
+.risk.high{border-left-color:var(--high)}
+.risk.mid{border-left-color:var(--mid)}
+.risk.low{border-left-color:var(--low)}
+.risk .t{font-weight:700;line-height:1.45;margin:6px 0 4px}
+.risk .d{font-size:14px}
+.risk .q{font-size:13px;color:var(--mu);border-left:3px solid var(--line);padding-left:8px;margin:8px 0}
+.risk .a{font-size:13px;background:var(--bg);border-radius:8px;padding:7px 9px;margin-top:8px}
+.risk .w{font-size:12px;color:var(--mu)}
+.counts{display:flex;gap:8px;margin:6px 0 2px}
+.kv{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.kv td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+.kv tr:last-child td{border-bottom:none}
+.kv td:first-child{width:34%;color:var(--mu);font-size:13px}
+.kv .w{display:block;font-size:11px;color:var(--mu)}
+ul.qs{padding-left:20px;margin:6px 0}
+ul.qs li{margin-bottom:8px}
+.warnbox{background:var(--mid-bg);color:#6b4500;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.chat{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px}
+.msg{border-radius:14px;padding:10px 12px;font-size:14px;white-space:pre-wrap;max-width:92%}
+.msg.user{align-self:flex-end;background:var(--navy);color:#fff}
+.msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.ask{display:flex;gap:8px;align-items:flex-end}
+.ask textarea{min-height:46px;flex:1}
+.ask button{flex:none;width:auto;padding:12px 16px}
+.sugs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sugs button{border:1px dashed var(--line);background:none;border-radius:999px;padding:6px 11px;font-size:12px;color:var(--navy)}
+.danger{color:var(--high)}
+
+/* overlay & toast */
+.overlay{position:fixed;inset:0;background:rgba(245,243,238,.93);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+.spin{width:42px;height:42px;border:4px solid var(--line);border-top-color:var(--navy);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:16px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;transition:.2s;z-index:60;pointer-events:none;max-width:90%}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+/* auth */
+.auth{max-width:380px;margin:12vh auto 0}
+.auth input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;font-size:16px;margin-bottom:10px}
+.auth .msg2{font-size:13px;color:var(--high);min-height:1.4em}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ログイン -->
+<section id="auth" class="auth hidden">
+  <h1>契約チェック</h1>
+  <p class="sub" style="margin-bottom:24px">書類を撮ると、要点と損になりそうな条件をAIが指摘します</p>
+  <form id="authForm">
+    <input id="email" type="email" placeholder="メールアドレス" autocomplete="email" required>
+    <input id="password" type="password" placeholder="パスワード" autocomplete="current-password" required minlength="6">
+    <p class="msg2" id="authMsg"></p>
+    <button class="btn" id="authBtn">ログイン</button>
+  </form>
+  <button class="link" id="authSwitch" style="margin-top:12px">はじめての方は新規登録</button>
+</section>
+
+<!-- 一覧 -->
+<section id="home" class="hidden">
+  <div class="top">
+    <div><h1>契約チェック</h1><p class="sub">要点と、損になりそうな条件を見落とさないために</p></div>
+    <button class="link" id="logout">ログアウト</button>
+  </div>
+  <button class="btn" id="newBtn">＋ 書類を撮ってチェック</button>
+  <div class="list" id="list"></div>
+</section>
+
+<!-- 新しいチェック -->
+<section id="new" class="hidden">
+  <div class="top"><button class="back" id="newBack">‹ 戻る</button></div>
+  <h2 style="margin-top:0">書類を撮る</h2>
+  <p class="note" style="margin-top:0">1ページずつ、明るい場所で真上から。約款や裏面の小さい字も撮っておくと、より正確に見られます（20枚まで）。</p>
+  <div class="row">
+    <button class="btn ghost" id="camBtn">📷 撮る</button>
+    <button class="btn ghost" id="libBtn">🖼 写真から</button>
+    <button class="btn ghost" id="pdfBtn">📄 PDF</button>
+  </div>
+  <input type="file" id="camIn" accept="image/*" capture="environment" class="hidden">
+  <input type="file" id="libIn" accept="image/*" multiple class="hidden">
+  <input type="file" id="pdfIn" accept="application/pdf" class="hidden">
+  <div class="pics" id="pics"></div>
+  <div class="pdfbox card hidden" id="pdfBox"><span id="pdfName"></span><button class="link danger" id="pdfDel">外す</button></div>
+
+  <label class="h">書類の種類</label>
+  <div class="chips" id="types"></div>
+
+  <label class="h" for="concern">特に気になっていること（任意）</label>
+  <textarea id="concern" placeholder="例：途中で解約したらいくらかかる？／がんの通院は出る？"></textarea>
+
+  <p class="note">※ 写真はAIが読むためだけに使い、保存しません。残すのはチェック結果と、氏名・住所・番号などを伏せた書類の文字だけです。<br>※ AIの読み間違いもありえます。大事な判断の前は、必ず原本と担当者・専門家に確認してください。</p>
+  <button class="btn" id="runBtn" disabled>チェックする</button>
+</section>
+
+<!-- 結果 -->
+<section id="detail" class="hidden">
+  <div class="top">
+    <button class="back" id="detBack">‹ 一覧</button>
+    <div><button class="link" id="renameBtn">名前を変える</button>　<button class="link danger" id="delBtn">削除</button></div>
+  </div>
+  <div class="dtitle" id="dTitle"></div>
+  <div class="meta" id="dMeta"></div>
+  <div class="summary card" id="dSummary"></div>
+  <div class="tabs" id="tabs">
+    <button data-t="risks" class="on">注意点</button>
+    <button data-t="points">要点</button>
+    <button data-t="questions">聞くことリスト</button>
+    <button data-t="chat">AIに聞く</button>
+  </div>
+  <div id="tab-risks"></div>
+  <div id="tab-points" class="hidden"></div>
+  <div id="tab-questions" class="hidden"></div>
+  <div id="tab-chat" class="hidden">
+    <div class="chat" id="chat"></div>
+    <div class="sugs" id="sugs"></div>
+    <div class="ask">
+      <textarea id="askIn" placeholder="この書類について質問する"></textarea>
+      <button class="btn" id="askBtn">送る</button>
+    </div>
+  </div>
+  <p class="note" style="margin-top:24px">AIによる見落とし防止のためのチェックで、法律上の判断や助言ではありません。</p>
+</section>
+
+</main>
+
+<div class="overlay hidden" id="overlay"><div class="spin"></div><strong id="ovMsg">読み取り中…</strong><p class="sub" id="ovSub"></p></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
