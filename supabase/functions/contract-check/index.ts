@@ -62,13 +62,18 @@ async function whoami(req: Request): Promise<string> {
 // deno-lint-ignore no-explicit-any
 async function claude(model: string, content: any[], tool: any, system: string, maxTokens: number) {
   if (!ANTHROPIC_API_KEY) throw new HttpError(500, "ANTHROPIC_API_KEY が設定されていません");
-  for (let i = 0; i < 3; i++) {
+  // 「この入れ物に必ず記入して」という指定（tool_choice）に対応していないモデルでは、
+  // 指定をやめて「入れ物を使ってください」とお願いする形に切り替える
+  let forced = true;
+  for (let i = 0; i < 4; i++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
-        model, max_tokens: maxTokens, system,
-        tools: [tool], tool_choice: { type: "tool", name: tool.name },
+        model, max_tokens: maxTokens,
+        system: forced ? system : `${system}\n\n必ず ${tool.name} ツールを1回だけ呼び出して、結果を記録してください。ツール以外の文章は書かないでください。`,
+        tools: [tool],
+        tool_choice: forced ? { type: "tool", name: tool.name } : { type: "auto" },
         messages: [{ role: "user", content }],
       }),
     });
@@ -81,6 +86,7 @@ async function claude(model: string, content: any[], tool: any, system: string, 
     }
     const txt = await r.text();
     console.error("anthropic", model, r.status, txt.slice(0, 800));
+    if (r.status === 400 && forced && /tool_choice/i.test(txt)) { forced = false; continue; }
     if (r.status === 429 || r.status >= 500) { await new Promise((s) => setTimeout(s, 1500 * 2 ** i)); continue; }
     throw new HttpError(502, `AIエラー (${r.status}): ${txt.slice(0, 300)}`);
   }
