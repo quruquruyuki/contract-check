@@ -4,7 +4,7 @@
 
 - 画面：GitHub Pages（`index.html` / `app.js`）
 - データ：Supabase「quruquruyuki's Project」のテーブル `cc_checks`（本人の記録だけ読める）
-- AI：Edge Function `contract-check`（`supabase/functions/`）。APIキーは Supabase のシークレット `ANTHROPIC_API_KEY`、使えるのは `ALLOWED_EMAIL` のアカウントだけ
+- AI：Edge Function `contract-check`（`supabase/functions/`）。APIキーは Supabase のシークレット `ANTHROPIC_API_KEY`、使えるのは `ALLOWED_EMAIL` と `FAMILY_EMAILS`（家族、カンマ区切り）のアカウントだけ。記録は人ごとに分かれる
 - モデル：共通設定 `app_settings` の `contract-check/analyze_model`・`ask_model`（未設定なら claude-sonnet-5-5）
 
 ## プライバシー

@@ -6,6 +6,7 @@
 // 使う Secrets（ほかのアプリと共用・設定済み）:
 //   ANTHROPIC_API_KEY … 読み取りと回答
 //   ALLOWED_EMAIL     … このアプリを使えるログイン用メールアドレス
+//   FAMILY_EMAILS     … 家族のログイン用メールアドレス（任意・カンマ区切り。本人がダッシュボードで設定）
 // モデルは共通設定（app_settings: contract-check/analyze_model, ask_model）から読む
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -20,6 +21,8 @@ function env(name: string, ...aliases: string[]): string {
 }
 const ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "CLAUDE_API_KEY");
 const ALLOWED_EMAIL = env("ALLOWED_EMAIL").toLowerCase();
+// FAMILY_EMAILS（家族に使ってもらうアプリ共通、カンマ区切り）も許可する
+const ALLOWED = new Set([ALLOWED_EMAIL, ...env("FAMILY_EMAILS").toLowerCase().split(/[,\s]+/)].filter(Boolean));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
@@ -54,7 +57,7 @@ async function whoami(req: Request): Promise<string> {
   if (!jwt) throw new HttpError(401, "ログインしてください");
   const { data, error } = await admin.auth.getUser(jwt);
   if (error || !data?.user) throw new HttpError(401, "ログインの期限が切れました。もう一度ログインしてください");
-  if ((data.user.email ?? "").toLowerCase() !== ALLOWED_EMAIL) throw new HttpError(403, "このアカウントでは使えません");
+  if (!ALLOWED.has((data.user.email ?? "").toLowerCase())) throw new HttpError(403, "このアカウントでは使えません");
   return data.user.id;
 }
 
