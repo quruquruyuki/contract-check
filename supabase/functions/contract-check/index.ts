@@ -217,17 +217,27 @@ function cleanResult(r: any) {
 // deno-lint-ignore no-explicit-any
 async function analyze(uid: string, body: any) {
   const images: string[] = (Array.isArray(body.images) ? body.images : []).filter((x: unknown) => typeof x === "string" && x.length > 100);
-  const pdf = typeof body.pdf === "string" && body.pdf.length > 100 ? body.pdf : "";
-  if (!images.length && !pdf) throw new HttpError(400, "書類の写真がありません");
+  // PDFは複数可（pdfs: [{ name, data }]）。古い画面からの pdf: "..." 1つにも対応
+  // deno-lint-ignore no-explicit-any
+  const pdfs: { name: string; data: string }[] = (Array.isArray(body.pdfs) ? body.pdfs : [])
+    // deno-lint-ignore no-explicit-any
+    .map((x: any) => ({ name: String(x?.name ?? "").slice(0, 120), data: String(x?.data ?? "") }))
+    .filter((x: { data: string }) => x.data.length > 100);
+  if (typeof body.pdf === "string" && body.pdf.length > 100) pdfs.push({ name: "", data: body.pdf });
+  if (!images.length && !pdfs.length) throw new HttpError(400, "書類の写真がありません");
   if (images.length > 20) throw new HttpError(400, "写真は20枚までです");
-  const total = images.reduce((n, x) => n + x.length, 0) + pdf.length;
-  if (total > 9_000_000) throw new HttpError(413, "写真が大きすぎます。枚数を減らしてください");
+  if (pdfs.length > 10) throw new HttpError(400, "PDFは10個までです");
+  const total = images.reduce((n, x) => n + x.length, 0) + pdfs.reduce((n, x) => n + x.data.length, 0);
+  if (total > 15_000_000) throw new HttpError(413, "ファイルが大きすぎます。PDFや写真を減らしてください");
   const docType = typeof body.doc_type === "string" && DOC_TYPES[body.doc_type] ? body.doc_type : "";
   const concern = String(body.concern ?? "").trim().slice(0, 500);
 
   // deno-lint-ignore no-explicit-any
   const content: any[] = [];
-  if (pdf) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } });
+  pdfs.forEach((p, i) => {
+    content.push({ type: "text", text: `【PDF ${i + 1}${p.name ? `：${p.name}` : ""}】` });
+    content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: p.data } });
+  });
   images.forEach((data, i) => {
     content.push({ type: "text", text: `【${i + 1}枚目】` });
     content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
@@ -235,10 +245,11 @@ async function analyze(uid: string, body: any) {
   content.push({
     type: "text",
     text: [
-      `この${pdf ? "PDF" : `${images.length}枚の写真`}は、1つの契約に関する書類です。読んで save_check に記録してください。`,
+      `${[pdfs.length ? `${pdfs.length}個のPDF` : "", images.length ? `${images.length}枚の写真` : ""].filter(Boolean).join("と")}は、1つの契約に関する書類です（契約書・約款・見積書などが分かれていることがあります）。すべてを合わせて読み、save_check に記録してください。`,
+      pdfs.length > 1 || (pdfs.length && images.length) ? "書類どうしで内容が食い違っている（金額・日付・条件が違う）ところがあれば、risks に入れてください。" : "",
       docType ? `書類の種類（利用者の選択）：${DOC_TYPES[docType]}` : "書類の種類は、内容から判断してください。",
       concern ? `利用者が特に気にしていること：${concern}\n→ これには key_points か risks の中で必ず触れてください。` : "",
-      "場所（where）は、条項番号がなければ「○枚目」と書いてください。",
+      "場所（where）は、条項番号がなければ「PDF 2の3ページ目」「○枚目」のように書いてください。",
     ].filter(Boolean).join("\n"),
   });
 
@@ -252,7 +263,7 @@ async function analyze(uid: string, body: any) {
     user_id: uid,
     title: String(input.title ?? "").slice(0, 120) || "（無題の書類）",
     doc_type: DOC_TYPES[input.doc_type] ? input.doc_type : docType || "other",
-    pages: pdf ? null : images.length,
+    pages: pdfs.length ? null : images.length,
     concern: concern || null,
     result,
     doc_text: String(input.doc_text ?? "").slice(0, 60000) || null,

@@ -54,7 +54,8 @@ h2{font-size:17px;margin:22px 0 10px}
 .pic img{width:100%;height:100%;object-fit:cover}
 .pic .n{position:absolute;left:6px;top:6px;background:rgba(29,36,51,.75);color:#fff;font-size:11px;border-radius:6px;padding:0 6px}
 .pic .x{position:absolute;right:4px;top:4px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(29,36,51,.75);color:#fff;font-size:15px;line-height:1}
-.pdfbox{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.pdfbox{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.pdfbox span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--mu)}
 .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -142,7 +143,7 @@ ul.qs li{margin-bottom:8px}
 <section id="new" class="hidden">
   <div class="top"><button class="back" id="newBack">‹ 戻る</button></div>
   <h2 style="margin-top:0">書類を撮る</h2>
-  <p class="note" style="margin-top:0">1ページずつ、明るい場所で真上から。約款や裏面の小さい字も撮っておくと、より正確に見られます（20枚まで）。</p>
+  <p class="note" style="margin-top:0">1ページずつ、明るい場所で真上から。約款や裏面の小さい字も撮っておくと、より正確に見られます（写真20枚・PDF10個まで。契約書と約款など、分かれた書類もまとめて入れられます）。</p>
   <div class="row">
     <button class="btn ghost" id="camBtn">📷 撮る</button>
     <button class="btn ghost" id="libBtn">🖼 写真から</button>
@@ -150,9 +151,9 @@ ul.qs li{margin-bottom:8px}
   </div>
   <input type="file" id="camIn" accept="image/*" capture="environment" class="hidden">
   <input type="file" id="libIn" accept="image/*" multiple class="hidden">
-  <input type="file" id="pdfIn" accept="application/pdf" class="hidden">
+  <input type="file" id="pdfIn" accept="application/pdf" multiple class="hidden">
   <div class="pics" id="pics"></div>
-  <div class="pdfbox card hidden" id="pdfBox"><span id="pdfName"></span><button class="link danger" id="pdfDel">外す</button></div>
+  <div id="pdfList"></div>
 
   <label class="h">書類の種類</label>
   <div class="chips" id="types"></div>

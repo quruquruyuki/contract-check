@@ -12,13 +12,14 @@ const TYPES = [
 const TYPE_NAME = Object.fromEntries(TYPES.filter(t => t[0]));
 const LEVEL = { high: "要注意", mid: "確認", low: "参考" };
 const MAX_PICS = 20;
-const MAX_BYTES = 8_500_000; // 送る写真の合計（base64）の上限
+const MAX_BYTES = 14_000_000; // 送る写真・PDFの合計（base64）の上限
+const MAX_PDFS = 10;
 
 let user = null;
 let checks = [];
 let current = null;
 let pics = [];        // { blob, url, b64 }
-let pdf = null;       // { name, b64 }
+let pdfs = [];        // { name, b64 }
 let docType = "";
 
 /* ---------- util ---------- */
@@ -82,21 +83,21 @@ function renderList() {
 /* ---------- 新しいチェック ---------- */
 function resetNew() {
   pics.forEach(p => URL.revokeObjectURL(p.url));
-  pics = []; pdf = null; docType = ""; $("concern").value = "";
+  pics = []; pdfs = []; docType = ""; $("concern").value = "";
   renderNew();
 }
 function renderNew() {
   $("pics").innerHTML = pics.map((p, i) => `<div class="pic"><img src="${p.url}" alt=""><span class="n">${i + 1}</span><button class="x" data-i="${i}" aria-label="外す">×</button></div>`).join("");
   $("pics").querySelectorAll(".x").forEach(b => b.onclick = () => { const [p] = pics.splice(+b.dataset.i, 1); URL.revokeObjectURL(p.url); renderNew(); });
-  $("pdfBox").classList.toggle("hidden", !pdf);
-  if (pdf) $("pdfName").textContent = "📄 " + pdf.name;
+  $("pdfList").innerHTML = pdfs.map((p, i) => `<div class="pdfbox card"><span>📄 ${esc(p.name)}</span><button class="link danger" data-i="${i}">外す</button></div>`).join("");
+  $("pdfList").querySelectorAll("button").forEach(b => b.onclick = () => { pdfs.splice(+b.dataset.i, 1); renderNew(); });
   $("types").innerHTML = TYPES.map(([k, n]) => `<button class="chip ${docType === k ? "on" : ""}" data-k="${k}">${n}</button>`).join("");
   $("types").querySelectorAll(".chip").forEach(b => b.onclick = () => { docType = b.dataset.k; renderNew(); });
-  $("runBtn").disabled = !pics.length && !pdf;
-  $("runBtn").textContent = pdf ? "PDFをチェックする" : pics.length ? `${pics.length}枚をチェックする` : "チェックする";
+  $("runBtn").disabled = !pics.length && !pdfs.length;
+  const parts = [pdfs.length ? `PDF ${pdfs.length}個` : "", pics.length ? `写真${pics.length}枚` : ""].filter(Boolean);
+  $("runBtn").textContent = parts.length ? `${parts.join("＋")}をチェックする` : "チェックする";
 }
 async function addFiles(files) {
-  if (pdf) { pdf = null; }
   for (const f of files) {
     if (pics.length >= MAX_PICS) { toast(`写真は${MAX_PICS}枚までです`); break; }
     try {
@@ -112,22 +113,23 @@ $("pdfBtn").onclick = () => $("pdfIn").click();
 $("camIn").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
 $("libIn").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; };
 $("pdfIn").onchange = async e => {
-  const f = e.target.files[0]; e.target.value = "";
-  if (!f) return;
-  if (f.size > 6_000_000) { toast("PDFが大きすぎます（6MBまで）。必要なページだけ撮ってください", 3500); return; }
-  pics.forEach(p => URL.revokeObjectURL(p.url)); pics = [];
-  pdf = { name: f.name, b64: await toB64(f) };
+  const files = [...e.target.files]; e.target.value = "";
+  for (const f of files) {
+    if (pdfs.length >= MAX_PDFS) { toast(`PDFは${MAX_PDFS}個までです`); break; }
+    if (pdfs.some(p => p.name === f.name && p.size === f.size)) continue; // 同じファイルは1回だけ
+    if (f.size > 10_000_000) { toast(`「${f.name}」は大きすぎます（10MBまで）`, 3500); continue; }
+    pdfs.push({ name: f.name, size: f.size, b64: await toB64(f) });
+  }
   renderNew();
 };
-$("pdfDel").onclick = () => { pdf = null; renderNew(); };
 $("newBtn").onclick = () => { resetNew(); show("new"); };
 $("newBack").onclick = () => { show("home"); };
 
 $("runBtn").onclick = async () => {
-  const size = pdf ? pdf.b64.length : pics.reduce((n, p) => n + p.b64.length, 0);
-  if (size > MAX_BYTES) { toast("写真の合計が大きすぎます。枚数を減らしてください", 3500); return; }
-  const n = pdf ? 0 : pics.length;
-  overlay(true, "書類を読んでいます…", n > 6 ? "枚数が多いので2〜3分かかることがあります" : "1〜2分ほどかかります");
+  const size = pdfs.reduce((n, p) => n + p.b64.length, 0) + pics.reduce((n, p) => n + p.b64.length, 0);
+  if (size > MAX_BYTES) { toast("ファイルの合計が大きすぎます（約10MBまで）。PDFや写真を減らしてください", 4000); return; }
+  const heavy = pics.length > 6 || pdfs.length > 1 || size > 4_000_000;
+  overlay(true, "書類を読んでいます…", heavy ? "量が多いので2〜3分かかることがあります" : "1〜2分ほどかかります");
   const t0 = Date.now();
   const tick = setInterval(() => {
     const s = Math.round((Date.now() - t0) / 1000);
@@ -136,8 +138,8 @@ $("runBtn").onclick = async () => {
   try {
     const r = await callFn({
       action: "analyze",
-      images: pdf ? [] : pics.map(p => p.b64),
-      pdf: pdf ? pdf.b64 : undefined,
+      images: pics.map(p => p.b64),
+      pdfs: pdfs.map(p => ({ name: p.name, data: p.b64 })),
       doc_type: docType || undefined,
       concern: $("concern").value.trim() || undefined,
     });
