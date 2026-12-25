@@ -1,6 +1,6 @@
 {
-  "name": "契約チェック",
-  "short_name": "契約チェック",
+  "name": "Finelens",
+  "short_name": "Finelens",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
